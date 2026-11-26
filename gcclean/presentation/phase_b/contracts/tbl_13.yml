@@ -1,0 +1,45 @@
+# Table contract: the V3 literature-comparison report (v3_validation_report.md).
+stage: "13-report"
+script: tables/scripts/tbl_13_v3_report.py
+output: tables/tables_out/v3_validation_report.md
+columns:
+  # FPC interpretation table: the interpretation sentences are presentation prose in the
+  # script; the source status column comes from the published FPC rows.
+  - {display: "P&S source status", source_file: outputs/v3_published_reference_values.parquet, source_column: verified_against, rounding: "none ('verified' when set, else 'UNVERIFIED')"}
+  # GCclean's own distribution
+  - {display: "Parameter", source_file: outputs/v3_param_range_check.parquet, source_column: parameter, rounding: "none (text)"}
+  - {display: "Unit", source_file: outputs/v3_param_range_check.parquet, source_column: unit, rounding: "none (text)"}
+  - {display: "Value type", source_file: outputs/v3_param_range_check.parquet, source_column: value_type, rounding: "none (text)"}
+  - {display: "n", source_file: outputs/v3_param_range_check.parquet, source_column: n_gcclean, rounding: "integer"}
+  - {display: "n fit failed", source_file: outputs/v3_param_range_check.parquet, source_column: n_fit_failed, rounding: "integer; null as a dash"}
+  - {display: "p1", source_file: outputs/v3_param_range_check.parquet, source_column: gcclean_p01, rounding: "0 decimals; null as a dash"}
+  - {display: "p50", source_file: outputs/v3_param_range_check.parquet, source_column: gcclean_p50, rounding: "0 decimals; null as a dash"}
+  - {display: "p99", source_file: outputs/v3_param_range_check.parquet, source_column: gcclean_p99, rounding: "0 decimals; null as a dash"}
+  - {display: "center", source_file: outputs/v3_param_range_check.parquet, source_column: gcclean_center, rounding: "0 decimals"}
+  - {display: "n own-param pinned", source_file: outputs/v3_param_range_check.parquet, source_column: n_bound_pinned, rounding: "integer; null as a dash"}
+  - {display: "n any param pinned", source_file: outputs/v3_param_range_check.parquet, source_column: n_any_at_limit, rounding: "integer; null as a dash"}
+  - {display: "n non-identifiable", source_file: outputs/v3_param_range_check.parquet, source_column: n_non_identifiable, rounding: "integer; null as a dash"}
+  - {display: "n Pmax > mean-curve 1 s value", source_file: outputs/v3_param_range_check.parquet, source_column: n_pmax_above_mean_1s, rounding: "integer; null as a dash"}
+  # Cumulative variance sentence
+  - {display: "Cumulative variance at K", source_file: outputs/v3_report_values.parquet, source_column: cumulative_pct_at_k, rounding: "2 decimals"}
+  - {display: "K", source_file: outputs/v3_report_values.parquet, source_column: k_fpc_model, rounding: "integer"}
+  - {display: "athlete mean curves", source_file: outputs/v3_report_values.parquet, source_column: n_curves_fit, rounding: "integer"}
+  - {display: "common threshold", source_file: outputs/v3_report_values.parquet, source_column: common_threshold_pct, rounding: "0 decimals"}
+  - {display: "at or above / below", source_file: outputs/v3_report_values.parquet, source_column: at_or_above_common_threshold, rounding: "none (selects the word)"}
+  # Published comparison values, one table per parameter
+  - {display: "Source", source_file: outputs/v3_published_reference_values.parquet, source_column: source_label, rounding: "none (text)"}
+  - {display: "Construct", source_file: outputs/v3_published_reference_values.parquet, source_column: construct, rounding: "none (text)"}
+  - {display: "Model", source_file: outputs/v3_published_reference_values.parquet, source_column: model, rounding: "none (text)"}
+  - {display: "Population", source_file: outputs/v3_published_reference_values.parquet, source_column: population, rounding: "none (text)"}
+  - {display: "n (source)", source_file: outputs/v3_published_reference_values.parquet, source_column: n, rounding: "integer"}
+  - {display: "Center", source_file: outputs/v3_published_reference_values.parquet, source_column: center, rounding: "1 decimal, with unit and center_statistic"}
+  - {display: "Spread", source_file: outputs/v3_published_reference_values.parquet, source_column: spread_lo, rounding: "0 decimals, lo-hi with spread_label; spread_label alone when null"}
+  - {display: "Spread (upper)", source_file: outputs/v3_published_reference_values.parquet, source_column: spread_hi, rounding: "0 decimals"}
+  - {display: "Verified", source_file: outputs/v3_published_reference_values.parquet, source_column: verified_against, rounding: "none ('yes' when set, else 'no'; the evidence text on its own line)"}
+  - {display: "GCclean comparator value", source_file: outputs/v3_published_reference_values.parquet, source_column: gcclean_comparator_value, rounding: "1 decimal; null as a dash; prefixed by gcclean_comparator_stratum and gcclean_comparator_statistic"}
+  - {display: "GCclean comparator n", source_file: outputs/v3_published_reference_values.parquet, source_column: gcclean_comparator_n, rounding: "integer; null as a dash"}
+  - {display: "GCclean comparator any pinned", source_file: outputs/v3_published_reference_values.parquet, source_column: gcclean_comparator_n_any_at_limit, rounding: "integer; null as a dash"}
+  - {display: "GCclean comparator non-identifiable", source_file: outputs/v3_published_reference_values.parquet, source_column: gcclean_comparator_n_non_identifiable, rounding: "integer; null as a dash"}
+  - {display: "vs GCclean", source_file: outputs/v3_published_reference_values.parquet, source_column: pct_diff_from_gcclean_center, rounding: "1 decimal, signed, %; null as n/a"}
+  - {display: "note", source_file: outputs/v3_published_reference_values.parquet, source_column: note, rounding: "none (text)"}
+  - {display: "Not compared", source_file: outputs/v3_published_reference_values.parquet, source_column: pct_diff_null_reason, rounding: "none (text)"}

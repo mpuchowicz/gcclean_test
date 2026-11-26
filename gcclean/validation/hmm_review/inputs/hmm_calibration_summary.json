@@ -1,0 +1,19 @@
+{
+  "n_paired": 190,
+  "n_both_live": 177,
+  "n_both_skip": 11,
+  "n_disagree": 2,
+  "skip_agreement_rate": 0.9894736842105263,
+  "containment_rate": 0.9096045197740112,
+  "containment_slack_s": 60.0,
+  "review_threshold": 0.95,
+  "config_tag": "90a48d2183ebe891",
+  "annotator_id": "MP",
+  "written_at": "2026-04-22T09:57:09",
+  "head_slack_p05": -109.0,
+  "head_slack_p50": 0.0,
+  "head_slack_p95": 0.0,
+  "tail_slack_p05": -74.0,
+  "tail_slack_p50": -25.0,
+  "tail_slack_p95": 0.0
+}

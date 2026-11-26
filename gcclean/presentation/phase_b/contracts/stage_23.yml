@@ -1,0 +1,31 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "23"
+script: scripts/step_23_fpca_figure.py
+stem: step_23_fpca
+figure_kind: manuscript
+inputs:
+  - {source: phase_a, path: outputs/per_athlete_mmp_wkg_28anchor.parquet}          # phase A stage 06, athlete mean curves
+  - {source: phase_b, path: outputs/fpca_basis.parquet}                            # stage 07
+  - {source: phase_b, path: outputs/fpc_scores_per_athlete.parquet}                # stage 07
+  - {source: phase_b, path: outputs/fpca_variance_explained.parquet}               # stage 07
+  - {source: phase_b, path: outputs/per_athlete_fpc_score_descriptives.parquet}    # stage 08, the deposited counts the legend counts must equal
+outputs:
+  - figures_out/step_23_fpca.png
+  - figures_out/step_23_fpca.tiff
+  - figures_out/step_23_fpca.numbers.json
+  - figures_out/step_23_fpca.sidecar.json
+printed_numbers:
+  - {key: n_athletes, source_file: "phase_b:outputs/fpc_scores_per_athlete.parquet", count_of: "distinct athlete_id among model components; equals per_athlete_fpc_score_descriptives n_athletes_used (pooled)", display: "reconstruction legend"}
+  - {key: n_constraint_bound, source_file: "phase_b:outputs/fpc_scores_per_athlete.parquet", count_of: "athletes with monotone_constraint_bound true; equals descriptives n_bound_pinned (pooled)", display: "reconstruction legend"}
+  - {key: n_nonoptimal, source_file: "phase_b:outputs/fpc_scores_per_athlete.parquet", count_of: "athletes with score_status != optimal; equals descriptives n_nonoptimal (pooled)", display: "reconstruction legend"}
+  - {key: variance_fraction, source_file: "phase_b:outputs/fpca_variance_explained.parquet", source_column: variance_fraction, display: "KDE panel titles, percent with 1 decimal (format spec .1%)"}
+parameters:
+  K_FPC_MODEL: 3      # phase B config
+  T_JOIN_S: 7200.0    # phase B config; data-region boundary
+permitted_transformations: [pop_mean_scatter_unique_athlete, fpca_reconstruction_mean, fpc_score_kde]
+postconditions:
+  - {kind: marker, assert: "scatter = mean over athletes of phase A's athlete mean curves at the 28 data-region anchors; line = pointwise mean of each athlete's reconstruction mean + sum_{c < K_FPC_MODEL} phi_c * score_c in log10 space, back-transformed via 10**x before averaging; both the same athletes (HALT on a count mismatch); a missing score HALTs", halt: true}
+  - {kind: schema, assert: "bottom row: FPC1-FPC4 score KDEs on shared axes, FPC4 asterisked (diagnostic only; the model keeps K_FPC_MODEL = 3); the reconstruction legend carries the unique-athlete counts and, among them, the constraint-bound and non-optimal athletes; athlete_qp_disclosure RAISES if an athlete's flags differ across its model-component rows or if bound is null without an optimal_inaccurate status", halt: false}
+  - {kind: guard, assert: "the legend counts equal stage 08's deposited pooled n_athletes_used, n_bound_pinned and n_nonoptimal; a difference HALTs", halt: true}
+seed: null

@@ -1,0 +1,3 @@
+# Shipped inputs are read only at their sha256 pins: keep their bytes exactly (no line-ending
+# conversion on checkout).
+gcclean/**/inputs/** -text

@@ -1,0 +1,20 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "fig_04"
+script: scripts/fig_04_canonical_grid.py
+stem: step_04_canonical_grid
+figure_kind: diagnostic   # a check figure, not one of the manuscript figures
+inputs:
+  - {source: phase_a, path: outputs/pop_mean_mmp_wkg_clean.parquet}   # stage 02, pooled stratum mean curve
+  - {source: phase_a, path: outputs/mmp_grid_canonical.parquet}       # stage 04, the 28 anchors
+outputs:
+  - figures_out/step_04_canonical_grid.png
+  - figures_out/step_04_canonical_grid.tiff
+  - figures_out/step_04_canonical_grid.numbers.json
+  - figures_out/step_04_canonical_grid.sidecar.json
+printed_numbers:
+  - {key: n_anchors, source_file: "phase_a:outputs/mmp_grid_canonical.parquet", count_of: "rows", display: "legend n"}
+parameters: {}
+postconditions:
+  - {kind: provenance, assert: "drawn from the stage 02 and stage 04 outputs only; the 28 anchors are the only points, the two at non-native durations (2700 s, 5400 s) drawn open as interpolated display values; the legend number is a row count of mmp_grid_canonical", halt: true}
+seed: null

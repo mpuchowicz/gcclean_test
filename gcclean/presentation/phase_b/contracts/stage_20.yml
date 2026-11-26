@@ -1,0 +1,22 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "20"
+script: scripts/step_20_reference_percentile_figure.py
+stem: step_20_reference_percentiles
+figure_kind: manuscript
+inputs:
+  - {source: phase_b, path: outputs/reference_wkg_pointwise_percentiles.parquet}   # stage 08, Table B
+outputs:
+  - figures_out/step_20_reference_percentiles.png
+  - figures_out/step_20_reference_percentiles.tiff
+  - figures_out/step_20_reference_percentiles.numbers.json
+  - figures_out/step_20_reference_percentiles.sidecar.json
+printed_numbers:
+  - {key: n_athletes_total, source_file: "phase_b:outputs/reference_wkg_pointwise_percentiles.parquet", source_column: "n_athletes_total (the pooled stratum)", display: "caption n (the figure prints no count)"}
+parameters: {}
+permitted_transformations: [percentile_band_plot]
+postconditions:
+  - {kind: schema, assert: "one figure, three panels (pooled / male / female) sharing one y-axis: greyscale bands 5-95, 10-90, 25-75, solid median, dashed 1st/99th, semilog x over the data-region anchors (<= 7200 s)", halt: false}
+  - {kind: guard, assert: "a percentile nulled by stage 08's tail-support rule is not drawn: an all-null 1st/99th line is skipped and the panel states '1st/99th not supported at this n'; the shared y_max uses each stratum's highest percentile with finite values (99, else 97.5, else 95) and HALTs only if none has any; a negative percentile HALTs", halt: true}
+  - {kind: integrity, assert: "one panel, the pooled stratum; its n is the stratum's single deposited n_athletes_total (more than one value HALTs) and is recorded for the caption, not printed", halt: true}
+seed: null

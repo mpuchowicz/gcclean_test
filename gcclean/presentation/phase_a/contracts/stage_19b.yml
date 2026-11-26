@@ -1,0 +1,24 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "19b"
+script: scripts/step_19_cohort_flow_figure.py
+stem: step_19_cohort_flow
+figure_kind: manuscript
+inputs:
+  - {source: phase_a, path: outputs/cohort_flow_table.parquet}          # stage 19a, the funnel counts
+  - {source: phase_a, path: outputs/characterization_cohort_ays.parquet} # stage 02, delivered cohort (terminus check)
+outputs:
+  - figures_out/step_19_cohort_flow.png
+  - figures_out/step_19_cohort_flow.tiff
+  - figures_out/step_19_cohort_flow.numbers.json
+  - figures_out/step_19_cohort_flow.sidecar.json
+printed_numbers:
+  - {key: stage_counts, source_file: "phase_a:outputs/cohort_flow_table.parquet", source_column: "n_ays, n_athletes, removed_ays, removed_athletes (one record per stage, in STAGE_LABELS order)", display: "box and removed-box counts"}
+parameters: {}
+modules:
+  - steps.step_19a   # STAGE_LABELS, the funnel order
+permitted_transformations: [consort_flow_diagram]
+postconditions:
+  - {kind: schema, assert: "CONSORT-style vertical flow diagram, one box per stage in step 19a's STAGE_LABELS order (remaining AYs and athletes) and the removed counts beside each transition; every count is a cohort_flow_table cell, nothing is recounted; a canonical stage missing from the table HALTs", halt: true}
+  - {kind: guard, assert: "the funnel terminus n_ays equals the row count of characterization_cohort_ays (the delivered cohort); a mismatch HALTs", halt: true}
+seed: null

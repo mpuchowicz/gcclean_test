@@ -1,0 +1,29 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "16b"
+script: scripts/step_16_cohort_mmp_figure.py
+stem: step_16_cohort_mmp_cut_vs_surviving
+figure_kind: manuscript
+inputs:
+  - {source: phase_a, path: outputs/cohort_mmp_before_gcod.parquet}   # stage 16a, before panel
+  - {source: phase_a, path: outputs/per_ay_mmp_wkg_clean.parquet}     # stage 02, after panel (W/kg)
+  - {source: build, path: outputs/ay_median_weights_step20f.parquet}  # build step 20f, per-AY median body mass (the deliverable's ay_meta)
+outputs:
+  - figures_out/step_16_cohort_mmp_cut_vs_surviving.png
+  - figures_out/step_16_cohort_mmp_cut_vs_surviving.tiff
+  - figures_out/step_16_cohort_mmp_cut_vs_surviving.numbers.json
+  - figures_out/step_16_cohort_mmp_cut_vs_surviving.sidecar.json
+printed_numbers:
+  - {key: n_before_ays, source_file: "phase_a:outputs/cohort_mmp_before_gcod.parquet", count_of: "distinct (athlete_id, year)", display: "before panel title N"}
+  - {key: n_before_drawn, source_file: "phase_a:outputs/cohort_mmp_before_gcod.parquet", count_of: "distinct (athlete_id, year) with >= 2 finite positive (duration_s, mmp_w) points", display: "before panel title, shown only when it differs from N"}
+  - {key: n_after_ays, source_file: "phase_a:outputs/per_ay_mmp_wkg_clean.parquet + build:outputs/ay_median_weights_step20f.parquet", count_of: "distinct (athlete_id, year) with 0 < duration_s <= T_JOIN_S that join to a non-null median_body_mass_kg", display: "after panel title N"}
+  - {key: n_after_drawn, source_file: "phase_a:outputs/per_ay_mmp_wkg_clean.parquet + build:outputs/ay_median_weights_step20f.parquet", count_of: "after AYs with >= 2 finite positive (duration_s, watts) points", display: "after panel title, shown only when it differs from N"}
+  - {key: n_before_above_ylimit, source_file: "phase_a:outputs/cohort_mmp_before_gcod.parquet", count_of: "before AYs with any mmp_w above the shared y-limit", display: "before panel text", note: "The y-limit is a figure-side presentation value, 1.02 x the largest after-panel watts value (mmp_wkg x median_body_mass_kg). The count is of output rows, but its threshold is a figure setting, not a pipeline output: quote it as a figure annotation, not as a result."}
+parameters:
+  T_JOIN_S: 7200.0   # shared x-axis cap (s), phase A config, matching stage 16a
+permitted_transformations: [surviving_wkg_to_watts, before_after_overlay]
+postconditions:
+  - {kind: marker, assert: "two-panel watts figure, one curve per athlete-year (AY). BEFORE = every AY in stage 16a's GCOD-native per-AY season MMP (watts, no conversion). AFTER = the surviving AYs' stage 02 W/kg curves times each AY's median body mass from the build's ay_median_weights_step20f (byte-equal in content to the deliverable's ay_meta); an AY with no body-mass row or a null mass HALTs the figure (nothing is dropped or zero-filled). Panel titles state the AY population count, plus the drawn-curve count only when it differs", halt: true}
+  - {kind: schema, assert: "both panels share a semilog x-axis from 1 s to T_JOIN_S and a linear y-axis from 0 whose upper limit is the after-panel maximum x 1.02, so no surviving AY is clipped (HALT if one would be); before AYs above the limit are counted (offscale_curves), the count is printed in the before panel and each is marked with a caret at the top edge at the duration of its maximum", halt: false}
+  - {kind: marker, assert: "the manuscript figure legend (no methods text is drawn in the image) states that the panels use different MMP kernels and substrates: BEFORE = GoldenCheetah's stored per-ride MMP over the raw recording; AFTER = stage 01's kernel (zero-filled gaps inside windows) over the cleaned deliverable power, W/kg x per-AY median body mass", halt: false}
+seed: null

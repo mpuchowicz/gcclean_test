@@ -1,0 +1,10 @@
+# Table contract: the manuscript cohort-flow table (CONSORT counts).
+stage: "19a-table"
+script: tables/scripts/tbl_19a_cohort_flow.py
+output: tables/tables_out/cohort_flow_table.md
+columns:
+  - {display: "Stage", source_file: outputs/cohort_flow_table.parquet, source_column: label, rounding: "none (text)"}
+  - {display: "AYs remaining", source_file: outputs/cohort_flow_table.parquet, source_column: n_ays, rounding: "integer, thousands separator"}
+  - {display: "AYs removed", source_file: outputs/cohort_flow_table.parquet, source_column: removed_ays, rounding: "integer, thousands separator, minus sign; 0 shown as a dash"}
+  - {display: "Athletes remaining", source_file: outputs/cohort_flow_table.parquet, source_column: n_athletes, rounding: "integer, thousands separator"}
+  - {display: "Athletes removed", source_file: outputs/cohort_flow_table.parquet, source_column: removed_athletes, rounding: "integer, thousands separator, minus sign; 0 shown as a dash"}

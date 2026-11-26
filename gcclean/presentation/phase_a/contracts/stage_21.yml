@@ -1,0 +1,25 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "21"
+script: scripts/step_21_athlete_characteristics_figure.py
+stem: step_21_athlete_characteristics
+figure_kind: manuscript
+inputs:
+  - {source: phase_a, path: outputs/descr_athlete_characteristics_per_athlete.parquet}   # stage 03
+  - {source: phase_a, path: outputs/descr_ay_characteristics_per_ay.parquet}             # stage 03
+outputs:
+  - figures_out/step_21_athlete_characteristics.png
+  - figures_out/step_21_athlete_characteristics.tiff
+  - figures_out/step_21_athlete_characteristics.numbers.json
+  - figures_out/step_21_athlete_characteristics.sidecar.json
+printed_numbers:
+  - {key: n_male_athletes, source_file: "phase_a:outputs/descr_athlete_characteristics_per_athlete.parquet", count_of: "rows with sex == male and a finite value in the panel's column (the same count in all three per-athlete panels)", display: "legend n, body mass / AYs per athlete / total rides panels"}
+  - {key: n_female_athletes, source_file: "phase_a:outputs/descr_athlete_characteristics_per_athlete.parquet", count_of: "rows with sex == female and a finite value in the panel's column", display: "legend n, per-athlete panels"}
+  - {key: n_male_ays, source_file: "phase_a:outputs/descr_ay_characteristics_per_ay.parquet", count_of: "rows with sex == male and a finite rides_per_ay", display: "legend n, rides per AY panel"}
+  - {key: n_female_ays, source_file: "phase_a:outputs/descr_ay_characteristics_per_ay.parquet", count_of: "rows with sex == female and a finite rides_per_ay", display: "legend n, rides per AY panel"}
+parameters: {}
+permitted_transformations: [density_normalized_panels]
+postconditions:
+  - {kind: schema, assert: "2x2 greyscale figure for the male and female sub-cohorts, density-normalized so the smaller female sub-cohort is visible: median_season_body_mass_kg KDE, n_ays bars (proportion), n_rides_total KDE and rides_per_ay KDE (both reflected at the floor 0); female solid grey, male black dashed, no fill; sub-cohort sizes read at run time", halt: false}
+  - {kind: guard, assert: "draw_kde filters each stratum to finite values before both the legend n and the len < 2 draw-skip, and prints the count of non-finite values dropped; a panel whose per-sex count differs from the recorded legend n HALTs", halt: true}
+seed: null

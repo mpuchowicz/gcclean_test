@@ -1,0 +1,28 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "fig_13"
+script: scripts/fig_13_v3_param_range_overlay.py
+stem: v3_param_range_overlay
+figure_kind: manuscript
+inputs:
+  - {source: phase_b, path: outputs/per_athlete_ompd_params.parquet}           # stage 09, ok-fit histogram values
+  - {source: phase_b, path: outputs/v3_published_reference_values.parquet}     # stage 13, published sources
+  - {source: phase_b, path: outputs/v3_param_range_check.parquet}              # stage 13, median, p01/p99 and disclosure counts
+outputs:
+  - figures_out/v3_param_range_overlay.png
+  - figures_out/v3_param_range_overlay.tiff
+  - figures_out/v3_param_range_overlay.numbers.json
+  - figures_out/v3_param_range_overlay.sidecar.json
+printed_numbers:
+  - {key: gcclean_p50, source_file: "phase_b:outputs/v3_param_range_check.parquet", source_column: "gcclean_p50 (value_type per_athlete_percentile), per parameter", display: "median line; legend value in the W' panel, 0 decimals"}
+  - {key: n_gcclean, source_file: "phase_b:outputs/v3_param_range_check.parquet", source_column: "n_gcclean, per parameter", display: "panel disclosure text"}
+  - {key: n_bound_pinned, source_file: "phase_b:outputs/v3_param_range_check.parquet", source_column: "n_bound_pinned, per parameter", display: "panel disclosure text"}
+  - {key: n_non_identifiable, source_file: "phase_b:outputs/v3_param_range_check.parquet", source_column: "n_non_identifiable, per parameter", display: "panel disclosure text"}
+  - {key: n_nonfinite_dropped, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "ok rows with a non-finite value in the parameter's absolute column, per parameter", display: "panel disclosure text, only when > 0"}
+  - {key: published_sources, source_file: "phase_b:outputs/v3_published_reference_values.parquet", source_column: "source_label, n, center (center printed only for an off-scale source), per OmPD row", display: "source marker labels"}
+parameters: {}
+modules:
+  - steps.step_13   # GCCLEAN_COL_BY_PARAM / UNIT_BY_PARAM (display constants)
+postconditions:
+  - {kind: marker, assert: "four panels (Pmax, W', CP, A, absolute units): histogram of the ok fits, median and p01/p99 lines from the gcclean_p50 / gcclean_p01 / gcclean_p99 (a null percentile is not drawn), and each panel prints n, bound-pinned, non-identifiable and any non-finite count dropped; published sources are drawn as center/spread markers by construct; a source whose spread or center falls outside the axis is drawn as an off-scale arrow with its center printed", halt: true}
+seed: null

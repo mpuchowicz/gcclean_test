@@ -1,0 +1,27 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "17"
+script: scripts/step_17_fpca_modes_figure.py
+stem: step_17_fpca_modes
+figure_kind: manuscript
+inputs:
+  - {source: phase_b, path: outputs/fpca_basis.parquet}               # stage 07, mean + eigenfunctions
+  - {source: phase_b, path: outputs/fpca_variance_explained.parquet}  # stage 07, eigenvalues and variance fractions
+  - {source: phase_a, path: outputs/mmp_grid_canonical.parquet}       # phase A stage 04, data-region anchor durations
+outputs:
+  - figures_out/step_17_fpca_modes.png
+  - figures_out/step_17_fpca_modes.tiff
+  - figures_out/step_17_fpca_modes.numbers.json
+  - figures_out/step_17_fpca_modes.sidecar.json
+printed_numbers:
+  - {key: variance_fraction, source_file: "phase_b:outputs/fpca_variance_explained.parquet", source_column: variance_fraction, display: "panel titles, formatted as a percent with 1 decimal (format spec .1%)"}
+parameters:
+  N_COMPONENTS: 4                   # phase B config
+  T_JOIN_S: 7200.0                  # phase B config; data-region boundary
+  K_VALUES: [2.0, 1.5, 1.0, 0.5]    # band multiples of SD (presentation)
+permitted_transformations: [fpc_perturbation_bands, log10_exp_backtransform]
+postconditions:
+  - {kind: schema, assert: "four panels, one per component: the mean curve and bands 10**(mean + k*SD*phi) for k in K_VALUES in both score directions, with SD = sqrt(eigenvalue) from fpca_variance_explained (the inner-product score SD of the unconstrained fit, not the empirical SD of the per-athlete QP scores); the eigenfunction sign is pinned at stage 07, so darker bands are the +SD direction on every panel; shared axes", halt: false}
+  - {kind: guard, assert: "the basis durations at or below T_JOIN_S equal phase A's data-region grid durations, per component; a mismatch HALTs", halt: true}
+  - {kind: marker, assert: "the FPC4 panel title carries an asterisk (diagnostic only; the model keeps K_FPC_MODEL = 3), explained in the manuscript caption", halt: false}
+seed: null

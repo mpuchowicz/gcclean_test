@@ -1,0 +1,40 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "22"
+script: scripts/step_22_ompd_figure.py
+stem: step_22_ompd
+figure_kind: manuscript
+inputs:
+  - {source: phase_a, path: outputs/per_athlete_mmp_wkg_28anchor.parquet}       # phase A stage 06, athlete mean curves
+  - {source: phase_b, path: outputs/per_athlete_ompd_params.parquet}            # stage 09, one OmPD fit per athlete
+  - {source: phase_b, path: outputs/per_athlete_ompd_param_descriptives.parquet} # stage 10, the deposited counts the printed counts must equal
+outputs:
+  - figures_out/step_22_ompd.png
+  - figures_out/step_22_ompd.tiff
+  - figures_out/step_22_ompd.numbers.json
+  - figures_out/step_22_ompd.sidecar.json
+printed_numbers:
+  - {key: n_ok_fits, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "rows with fit_status == ok; equals per_athlete_ompd_param_descriptives n_athletes_used (pooled, Pmax, per_kg)", display: "top legend; footer"}
+  - {key: n_failed_fits, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "rows with fit_status != ok; equals descriptives n_fit_failed (pooled, Pmax, per_kg)", display: "top legend and footer, only when > 0"}
+  - {key: n_free_fits, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "ok rows with every *_at_limit false and non_identifiable false", display: "footer: the density-panel n"}
+  - {key: n_any_at_limit, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "ok rows with any *_at_limit true; equals descriptives n_any_at_limit (pooled, Pmax, per_kg)", display: "footer"}
+  - {key: n_non_identifiable_only, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "ok rows with non_identifiable true and no *_at_limit true", display: "footer"}
+  - {key: n_a_pinned, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "ok rows with A_at_limit true; equals descriptives n_bound_pinned (pooled, A, per_kg)", display: "A panel spike n; footer"}
+  - {key: n_a_pos_excluded, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "ok rows outside the free set with A_at_limit false", display: "footer"}
+  - {key: n_pmax_above_mean_1s, source_file: "phase_b:outputs/per_athlete_ompd_params.parquet", count_of: "ok rows with Pmax_above_mean_1s true; equals descriptives n_pmax_above_mean_1s (pooled, Pmax, per_kg)", display: "footer"}
+parameters:
+  T_JOIN_S: 7200.0              # phase B config; data-region boundary
+  N_DATA_REGION_ANCHORS: 28     # phase B config
+  STEP22_MAX_REL_GAP_TOL: 0.10  # phase B config; max |mean of fitted curves - mean MMP| / mean MMP at any anchor, HALT above
+modules:
+  - modules_project.ompd        # ompd_curve, OMPD_PARAM_NAMES (phase B)
+permitted_transformations: [pop_mean_scatter_unique_athlete, ompd_mean_of_fitted_curves, param_kde_free_fits, param_kde_reflected_at_floor, pinned_spike_at_floor]
+postconditions:
+  - {kind: marker, assert: "the top-panel scatter is the arithmetic mean over ok-fit athletes of phase A's athlete mean curves at the 28 data-region anchors; the line is the pointwise mean over the same athletes of each athlete's own fitted ompd_curve (mean of curves, not the model at the mean parameters). The scatter grid HALTs unless it is exactly the N_DATA_REGION_ANCHORS anchors <= T_JOIN_S", halt: true}
+  - {kind: marker, assert: "the fitted athlete set (any fit_status) equals the 28-anchor athlete set (two-way anti-join; HALT). A failed fit is excluded from scatter and line and its count printed; only zero ok fits HALTs", halt: true}
+  - {kind: guard, assert: "the max relative curve/scatter gap at the anchors is at most STEP22_MAX_REL_GAP_TOL (HALT above); the gap is logged and not printed, since no pipeline output holds the gap value", halt: true}
+  - {kind: marker, assert: "the parameter KDEs run on the free fits only (fit_status ok, every *_at_limit false, non_identifiable false), a stated subset of all ok fits; n_free + n_any_at_limit + n_non_identifiable_only == n_ok (else RAISES). The footer states the free n of the ok n, the exclusions, the A-pinned count and the A > 0 fits in neither the A density nor the spike. A missing or null marker on an ok fit RAISES; fewer than 2 free fits RAISES", halt: true}
+  - {kind: marker, assert: "the A panel draws the A-pinned fits as a separate spike at A = 0 labelled with their n, never smoothed into the density; the A KDE is reflected about 0 and drawn only on A >= 0", halt: false}
+  - {kind: marker, assert: "the footer states the count of ok fits whose Pmax exceeds the athlete mean curve's 1 s value (Pmax_above_mean_1s), labelled 'mean-curve 1 s value' and structural (Pmax is the t -> 0 asymptote); pmax_above_mean_1s recomputes the set from the curves and the figure HALTs on disagreement", halt: true}
+  - {kind: guard, assert: "every printed count equals its deposited descriptives counterpart where one exists (n_ok, n_failed, n_any_at_limit, n_a_pinned, n_pmax_above_mean_1s); a difference HALTs", halt: true}
+seed: null

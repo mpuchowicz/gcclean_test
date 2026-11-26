@@ -1,0 +1,19 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "fig_07"
+script: scripts/fig_07_eigenfunctions.py
+stem: step_07_eigenfunctions
+figure_kind: diagnostic   # a check figure, not one of the manuscript figures
+inputs:
+  - {source: phase_b, path: outputs/fpca_basis.parquet}   # stage 07, mean function and eigenfunctions
+outputs:
+  - figures_out/step_07_eigenfunctions.png
+  - figures_out/step_07_eigenfunctions.tiff
+  - figures_out/step_07_eigenfunctions.numbers.json
+  - figures_out/step_07_eigenfunctions.sidecar.json
+printed_numbers: []
+parameters:
+  N_COMPONENTS: 4   # phase B config
+postconditions:
+  - {kind: provenance, assert: "the fitted mean function and the N_COMPONENTS eigenfunctions in log10 W/kg fit space, drawn directly from stage 07's fpca_basis; no number is printed", halt: true}
+seed: null

@@ -1,0 +1,64 @@
+[project]
+name = "gcclean"
+version = "1.0.0"
+description = "Build and characterize GCclean from Golden Cheetah Open Data"
+requires-python = "==3.14.3"
+# The packages the code imports (clarabel is the QP solver cvxpy is called with), at exact
+# versions, so the numbers match the published outputs.
+dependencies = [
+    "polars-u64-idx==1.33.1",
+    "numpy==2.4.4",
+    "scipy==1.17.1",
+    "numba==0.65.0",
+    "pyarrow==23.0.1",
+    "cvxpy==1.8.2",
+    "clarabel==0.11.1",
+    "scikit-fda==0.10.1",
+    "matplotlib==3.10.8",
+    "pyyaml==6.0.3",
+]
+
+[tool.uv]
+# Every transitive package at the version the published outputs were made with, so the phase B
+# FPCA (scikit-fda, scikit-learn) runs on the same code.
+constraint-dependencies = [
+    "pandas==3.0.2",
+    "highspy==1.14.0",
+    "osqp==1.1.1",
+    "scs==3.2.11",
+    "cython==3.2.4",
+    "markupsafe==3.0.3",
+    "array-api-compat==1.14.0",
+    "cffi==2.0.0",
+    "contourpy==1.3.3",
+    "fdasrsf==2.6.9",
+    "findiff==0.13.1",
+    "fonttools==4.62.1",
+    "joblib==1.5.3",
+    "kiwisolver==1.5.0",
+    "lazy-loader==0.5",
+    "multimethod==2.0.2",
+    "packaging==26.0",
+    "patsy==1.0.2",
+    "pillow==12.2.0",
+    "pycparser==3.0",
+    "pyparsing==3.3.2",
+    "python-dateutil==2.9.0.post0",
+    "rdata==1.0.0",
+    "scikit-learn==1.8.0",
+    "setuptools==82.0.1",
+    "threadpoolctl==3.6.0",
+    "tqdm==4.67.3",
+    "typing-extensions==4.15.0",
+    "tzdata==2026.1",
+    "xarray==2026.2.0",
+]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint.per-file-ignores]
+# One-letter loop names (l) kept so these functions stay identical to the audited code.
+"gcclean/build/ride_cuts.py" = ["E741"]
+"gcclean/build/deliverable.py" = ["E741"]

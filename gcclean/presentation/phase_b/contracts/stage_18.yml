@@ -1,0 +1,24 @@
+# Figure contract: what this figure reads and draws. It reads only the pipeline output files
+# listed under inputs, and every number it prints names the output file it comes from.
+stage: "18"
+script: scripts/step_18_cumulative_intensity_figure.py
+stem: step_18_cumulative_intensity
+figure_kind: manuscript
+inputs:
+  - {source: phase_b, path: outputs/cumulative_duration_cohort.parquet}   # stage 15c, cohort cumulative curves
+outputs:
+  - figures_out/step_18_cumulative_intensity.png
+  - figures_out/step_18_cumulative_intensity.tiff
+  - figures_out/step_18_cumulative_intensity.numbers.json
+  - figures_out/step_18_cumulative_intensity.sidecar.json
+printed_numbers:
+  - {key: n_athletes, source_file: "phase_b:outputs/cumulative_duration_cohort.parquet", source_column: "n_athletes", display: "title N"}
+  - {key: mean_share_pedalling_time_at_or_above_modelled_2h_power, source_file: "phase_b:outputs/cumulative_duration_cohort.parquet", source_column: "mean_cum_share_pedalling_time at anchor_idx 27 (7200 s)", display: "pedalling-time panel text, percent, 0 decimals"}
+  - {key: mean_share_work_at_or_above_modelled_2h_power, source_file: "phase_b:outputs/cumulative_duration_cohort.parquet", source_column: "mean_cum_share_work at anchor_idx 27 (7200 s)", display: "work panel text, percent, 0 decimals"}
+parameters:
+  T_JOIN_S: 7200.0   # the join of the two segments
+permitted_transformations: [two_segment_cumulative_plot]
+postconditions:
+  - {kind: schema, assert: "two panels (pedalling time, work): the equal-weight mean over athletes of the cumulative share (%) and the 25th-75th percentile band, from stage 15c's cohort table, on one x axis in two joined segments: log10 sustainable duration from 1 s to 2 h, then the % of the athlete's FPCA-modelled 2 h power from 100 to 0; the join is marked by a dotted line and each segment is labelled in its own unit; nothing on the axis is extrapolated", halt: false}
+  - {kind: guard, assert: "plot_x HALTs unless each grid row carries exactly its segment's coordinate (duration_s in the duration segment, fraction_of_modelled_2h_power in the fraction segment) and x strictly increases; two_hour_row HALTs unless exactly one cohort row sits at the 7200 s anchor", halt: true}
+seed: null
